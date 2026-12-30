@@ -1,7 +1,6 @@
 {
- "obsidian_vault_path": "C:/Users/<you>/path/to/ObsidianVault",
+ "obsidian_vault_path": "",
  "obsidian_subfolder": "01_Wiki/Research",
- "zotero_data_dir": "C:/Users/<you>/Zotero",
  "export_pdf": false,
  "export_translation": true,
  "export_chat": true,

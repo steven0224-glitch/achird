@@ -347,8 +347,8 @@ class TestLibHit(unittest.TestCase):
     INDEX = [
         {"pid": "p1", "doi": "10.1038/nature14539", "sig": "deeplearning"},
         {"pid": "p2", "doi": "", "sig": "attentionisallyouneed"},
-        {"pid": "p3", "doi": "10.1016/j.cej.2016.08.053",
-         "sig": "roleofnanomaterialsinwatertreatmentapplicationsareview"},
+        {"pid": "p3", "doi": "10.1000/example.2016.053",
+         "sig": "surfacecoatingsformarineapplicationsareview"},
     ]
 
     def test_doi_exact_match_wins(self):
@@ -364,7 +364,7 @@ class TestLibHit(unittest.TestCase):
 
     def test_title_match_ignores_punctuation_and_case(self):
         self.assertEqual(
-            app._lib_hit("", "Role of nanomaterials in water treatment applications: A review",
+            app._lib_hit("", "Surface coatings for marine applications: A review",
                          self.INDEX), "p3")
 
     def test_short_title_never_matches(self):
@@ -675,16 +675,16 @@ class TestLocalPath(unittest.TestCase):
 
 class TestTitleSig(unittest.TestCase):
     def test_author_year_prefix_is_ignored(self):
-        self.assertEqual(app._title_sig("[Abderrahim-2006] A New Sorbent"), app._alnum_sig("A New Sorbent"))
+        self.assertEqual(app._title_sig("[Miller-2006] A New Catalyst"), app._alnum_sig("A New Catalyst"))
         self.assertEqual(app._title_sig("[Kim-2024a] Title"), app._alnum_sig("Title"))
 
     def test_plain_title_unchanged(self):
         self.assertEqual(app._title_sig("Attention Is All You Need"), app._alnum_sig("Attention Is All You Need"))
 
     def test_prefixed_title_matches_reference_text(self):
-        papers = [{"id": "a1", "title": "[Smith-2010] Chelating properties of branched polyethylenimines", "refs": []},
+        papers = [{"id": "a1", "title": "[Smith-2010] Thermal properties of linear polyamides", "refs": []},
                   {"id": "b2", "title": "Citing paper", "refs": [
-                      "S. Smith, Chelating properties of branched polyethylenimines, Polymer 12 (2010) 1-5."]}]
+                      "S. Smith, Thermal properties of linear polyamides, Polymer 12 (2010) 1-5."]}]
         self.assertEqual(app._graph_edges(papers), [{"from": "b2", "to": "a1", "why": "title"}])
 
 
@@ -1288,10 +1288,10 @@ class TestBriefingHelpers(unittest.TestCase):
     def test_merge_dedupes_by_id_and_accumulates_matches(self):
         a = {"id": "https://openalex.org/W1", "publication_date": "2026-10-20"}
         b = {"id": "https://openalex.org/W2", "publication_date": "2026-10-25"}
-        out = app._merge_briefing([("pei", [a, b]), ("adsorption", [a]), ("x", [{"publication_date": "2026-10-26"}])])
+        out = app._merge_briefing([("mof", [a, b]), ("zeolite", [a]), ("x", [{"publication_date": "2026-10-26"}])])
         self.assertEqual([w["id"] for w in out], [b["id"], a["id"]])        # 발행일 내림차순, id 없는 건 버림
-        self.assertEqual(out[1]["_matched"], ["pei", "adsorption"])
-        self.assertEqual(out[0]["_matched"], ["pei"])
+        self.assertEqual(out[1]["_matched"], ["mof", "zeolite"])
+        self.assertEqual(out[0]["_matched"], ["mof"])
 
     def test_merge_empty(self):
         self.assertEqual(app._merge_briefing([]), [])

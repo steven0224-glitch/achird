@@ -438,7 +438,7 @@ def list_papers():
             if meta["has_text"]:    # pypdf 임시본이면 첫 열람 때 pdf.js 가 재추출해 덮는다
                 tj = read_json(d / "text.json", {})
                 meta["text_provisional"] = bool(tj.get("provisional"))
-                if meta.get("starred"):     # 별표 패널의 번역 진행 — 별표 논문만 translation.json 을 연다(432편 전수는 느리다)
+                if meta.get("starred"):     # 별표 패널의 번역 진행 — 별표 논문만 translation.json 을 연다(서재가 크면 전수는 느리다)
                     have = set(read_json(d / "translation.json", {"pages": {}}).get("pages", {}))
                     pages = [str(p.get("n")) for p in tj.get("pages") or []]
                     meta["trans"] = {"done": sum(1 for n in pages if n in have), "total": len(pages)}
@@ -1719,7 +1719,7 @@ def _alnum_sig(t) -> str:
     return _ALNUM_RE.sub("", str(t or "").lower())
 
 
-# 가져온 논문 제목 앞의 '[저자-연도] ' 파일명 접두어. 서재 432편 중 411편이 이 꼴이라 제목 시그니처에
+# 가져온 논문 제목 앞의 '[저자-연도] ' 파일명 접두어. 가져온 논문 대부분이 이 꼴이라 제목 시그니처에
 # 'abderrahim2006' 가 붙어 참고문헌 문장과 절대 일치하지 않았다(2026-10-27, 인용 그래프 연결 0의 원인).
 _CITE_PREFIX_RE = re.compile(r"^\s*\[[^\[\]]{1,60}-\d{4}[a-z]?\]\s*")
 
@@ -1730,7 +1730,7 @@ def _title_sig(t) -> str:
 
 
 # 윈도우 PC 시절 저장된 'C:\Users\<이름>\OneDrive[ - 조직]\나머지' 를 이 맥의
-# ~/Library/CloudStorage/OneDrive-*/나머지 로 되짚는다. 358편의 노트 경로가 이 꼴이라
+# ~/Library/CloudStorage/OneDrive-*/나머지 로 되짚는다. 많은 노트 경로가 이 꼴이라
 # 옵시디언 그래프가 문서 0개로 나왔다(2026-10-27). _rehome 은 윈도우끼리만 바꿔 준다.
 _WIN_ONEDRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]Users[\\/][^\\/]+[\\/]OneDrive[^\\/]*[\\/](.+)$")
 

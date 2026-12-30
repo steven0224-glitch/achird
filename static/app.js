@@ -5768,7 +5768,7 @@ async function renderExportPane() {
     finally { done(); }
   };
   $("exp-diff").onclick = bulkExport(true);
-  $("exp-all").onclick = () => {        // 432편 원클릭은 파급 대비 가볍다 — 편수·시간 확인 1회
+  $("exp-all").onclick = () => {        // 전체 원클릭은 파급 대비 가볍다 — 편수·시간 확인 1회
     const n = S.papers.length;
     confirmDestructive("전체 내보내기", `서재 ${n}편을 모두 Obsidian 으로 다시 씁니다 (${Math.max(1, Math.round(n / 60))}분 안팎). 노트의 "내 메모"는 보존됩니다.`, bulkExport(false), "내보내기");
   };
