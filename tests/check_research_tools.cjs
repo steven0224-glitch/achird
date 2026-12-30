@@ -1,0 +1,21 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../static/app.js'), 'utf8');
+const fn = name => {
+  const text = source.slice(source.indexOf(`function ${name}(`));
+  return text.slice(0, text.search(/\r?\n}\r?\n/) + 3);
+};
+const c = {draft:{citation_style:'author',citation_order:['a']}, CFG:{}, evIndex:new Map()};
+vm.createContext(c);
+vm.runInContext(fn('citeInline') + '\n' + fn('researchClaimStale'), c);
+const si = {pid:'a',cite:'Kim (2024)',page:12,source_id:'x',source_name:'SI.pdf',locator:'Table S2'};
+assert.equal(c.citeInline(si), '(Kim, 2024) — SI: SI.pdf, Table S2, p.12');
+c.draft.citation_style='numeric';
+assert.equal(c.citeInline(si), '[1] — SI: SI.pdf, Table S2, p.12');
+c.evIndex.set('a',{anchor:{matched:true},fingerprint:'fresh'});
+const row = {links:[{key:'a'}],fingerprints:{a:'fresh'}};
+assert.equal(c.researchClaimStale(row),false);
+row.fingerprints.a='old'; assert.equal(c.researchClaimStale(row),true);
+c.evIndex.clear(); assert.equal(c.researchClaimStale(row),true);
+console.log('PASS: SI citations preserve source identity; changed or missing claim evidence requires review.');

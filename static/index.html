@@ -23,14 +23,19 @@
       <button class="seg-btn" data-mode="write" role="tab" aria-selected="false">쓰기</button>
     </div>
     <span class="rd-spacer"></span>
+    <button class="tb-btn jobs-pill" id="jobs-btn" title="백그라운드 작업 (번역·준비)" aria-label="백그라운드 작업"></button>
     <button class="tb-btn" id="zotero-btn" title="Zotero에서 가져오기" aria-label="Zotero에서 가져오기"></button>
+    <button class="tb-btn" id="settings-btn" title="설정" aria-label="설정"></button>
     <button class="tb-btn" id="theme-btn" title="테마 전환" aria-label="테마 전환"></button>
   </div>
+  <div class="home-main">
   <div class="home-scroll edge-fade">
     <div class="home-inner">
-      <h1 class="home-title">라이브러리</h1>
+      <h1 class="home-title">서재</h1>
       <p class="home-sub">논문을 올리면 번역·설명·요약·채팅이 바로 붙습니다.</p>
       <div class="continue-card" id="continue-card" hidden></div>
+      <!-- 검색·질문을 한 줄에 (넓을 때) — 첫 카드까지의 세로 거리 60px 절감 (2026-10-29 재감사 P1) -->
+      <div class="home-row">
       <div class="lib-search" id="lib-search">
         <span class="ls-glass" aria-hidden="true"></span>
         <input id="lib-in" type="search" placeholder="서재 전체 검색 — 원문·번역 (Ctrl+F)"
@@ -38,21 +43,32 @@
         <button class="ls-clear" id="lib-clear" title="지우기" aria-label="검색 지우기" hidden></button>
       </div>
       <div class="lib-ai-bar" id="lib-ai-bar">
-        <input id="ask-in" type="text" placeholder="서재 전체에 질문"
+        <input id="ask-in" type="text" placeholder="서재 전체에 질문 — 근거 구절·출처로 답함"
                title="근거 구절과 출처로 답합니다"
                aria-label="서재 전체에 질문" autocomplete="off" spellcheck="false">
         <button class="btn primary pressable" id="ask-btn">질문</button>
-        <button class="btn pressable" id="cmp-btn">선택 모드</button>
-        <button class="btn pressable" id="graph-btn">인용 그래프</button>
-        <button class="btn pressable" id="find-btn">논문 찾기</button>
-        <button class="btn pressable" id="trends-btn">연구 트렌드</button>
-        <button class="btn pressable" id="queue-btn">읽을 논문 대기열</button>
-        <button class="btn pressable" id="review-btn">다시 볼 논문</button>
-        <button class="btn pressable" id="jobs-btn">백그라운드 작업</button>
+      </div>
+      </div>
+      <!-- 서재 도구: 질문 입력과 무관한 버튼은 '이 서재로' / '서재 밖에서' 두 묶음으로 (2026-10-29 critique P2) -->
+      <!-- 서재 도구: 자주 쓰는 둘만 노출, 나머지는 '더 보기' 메뉴 + Cmd+K (2026-10-29 재감사 P1 홈 밀도) -->
+      <div class="home-tools" id="home-tools">
+        <button class="btn pressable" id="cmp-btn" title="논문 2~8편을 골라 근거표·비교·번호 인용을 만듭니다">선택 모드</button>
+        <button class="btn pressable" id="find-btn" title="주제어로 OpenAlex 검색">논문 찾기</button>
+        <details class="menu" id="home-more">
+          <summary class="btn pressable" title="인용 그래프 · 연구 트렌드 · 읽을 논문 대기열 · 다시 볼 논문">더 보기</summary>
+          <div class="menu-list" role="group" aria-label="서재 도구 더 보기">
+            <button class="btn pressable" id="trends-btn" title="서재 주제의 최근 90일 논문 + 내 키워드 신간">연구 트렌드</button>
+            <button class="btn pressable" id="graph-btn" title="서재 안 논문끼리의 인용 관계를 그림으로">인용 그래프</button>
+            <button class="btn pressable" id="queue-btn" title="담아 둔 논문 — PDF를 올리면 자동으로 '서재에 있음'">읽을 논문 대기열</button>
+            <button class="btn pressable" id="review-btn" title="강조·노트를 남겼는데 오래 안 연 논문">다시 볼 논문</button>
+          </div>
+        </details>
+        <span class="tool-hint">그 밖의 명령은 <kbd>⌘K</kbd> · 단축키 <kbd>?</kbd></span>
       </div>
       <div class="lib-ai" id="lib-ai" hidden></div>
       <div class="lib-results" id="lib-results" hidden></div>
       <div class="shelf-filter" id="shelf-filter"></div>
+      <div class="shelf-head" id="shelf-head" hidden></div>
       <div class="shelf" id="shelf"></div>
       <div class="home-empty" id="home-empty" hidden>
         <svg class="star-glyph" viewBox="0 0 20 20" style="width:2.6rem;height:2.6rem;margin:0 auto;">
@@ -65,6 +81,7 @@
         <button class="btn primary pressable" id="empty-upload">PDF 열기</button>
       </div>
     </div>
+  </div>
   </div>
   <input type="file" id="file-input" accept="application/pdf,.pdf" multiple hidden>
 </div>
@@ -86,16 +103,42 @@
     </div>
     <span class="rd-spacer"></span>
     <span class="wr-saved" id="wr-saved" aria-live="polite"></span>
+    <button class="tb-btn" id="settings-btn-w" title="설정" aria-label="설정"></button>
     <button class="tb-btn" id="theme-btn-w" title="테마 전환" aria-label="테마 전환"></button>
   </div>
   <div class="wr-toolbar">
+    <select id="wr-workspace" class="gl-in" aria-label="원고 작업공간"></select>
+    <button class="btn pressable" id="wr-new">새 원고</button>
     <input id="wr-title" type="text" placeholder="원고 제목" aria-label="원고 제목" autocomplete="off" spellcheck="false">
-    <button class="btn pressable" id="wr-savedtbl">저장된 근거표</button>
-    <button class="btn pressable" id="wr-cite">번호 인용</button>
-    <button class="btn pressable" id="wr-gloss">통합 용어집</button>
-    <button class="btn pressable" id="wr-bib">전체 .bib</button>
-    <button class="btn pressable" id="wr-export">초안 내보내기</button>
-    <button class="btn pressable" id="wr-docx">.docx</button>
+    <input id="wr-venue" type="text" placeholder="투고 매체" aria-label="투고 예정 매체" title="초안 채점의 세 심사자가 이 저널·학회의 통상적 눈높이로 판정합니다" autocomplete="off" spellcheck="false" style="max-width:12rem;">
+    <button class="btn pressable" id="wr-papers">사용 문헌</button>
+    <!-- 17개 동일 가중 버튼 → 점검·도구·내보내기 3메뉴 (2026-10-29 critique P1). <details> 라 키보드·스크린리더 무료 -->
+    <details class="menu" id="wr-menu-check">
+      <summary class="btn pressable">점검</summary>
+      <div class="menu-list" role="group" aria-label="점검">
+        <button class="btn pressable" id="wr-research" title="원고 문장의 주장–근거 연결과 연구 질문을 점검">연구 질문·주장 점검</button>
+        <button class="btn pressable" id="wr-screening" title="원고별 문헌 포함·보류·제외 기록과 보충자료 첨부">문헌 선별·보충자료</button>
+        <button class="btn pressable" id="wr-status" title="사용 문헌의 철회·정정 여부를 Crossref 에서 확인">제출 전 출판상태</button>
+        <button class="btn pressable" id="wr-history" title="저장 이력 비교·복원과 실패 사본 복구">복구·이력</button>
+      </div>
+    </details>
+    <details class="menu" id="wr-menu-tools">
+      <summary class="btn pressable">도구</summary>
+      <div class="menu-list" role="group" aria-label="도구">
+        <button class="btn pressable" id="wr-savedtbl">저장된 근거표</button>
+        <button class="btn pressable" id="wr-cite" title="서재 전체 또는 선택 논문의 [1]…[N] 번호 목록">번호 인용</button>
+        <button class="btn pressable" id="wr-gloss" title="논문별 용어집을 합쳐 대표 역어를 고정">통합 용어집</button>
+      </div>
+    </details>
+    <select id="wr-cite-mode" class="gl-in" aria-label="본문 인용 표기" title="본문 인용 표기"><option value="author">저자·연도</option><option value="numeric">번호 [1]</option><option value="citekey">citekey</option></select>
+    <details class="menu" id="wr-menu-export">
+      <summary class="btn pressable">내보내기</summary>
+      <div class="menu-list" role="group" aria-label="내보내기">
+        <button class="btn pressable" id="wr-export">초안 Markdown</button>
+        <button class="btn pressable" id="wr-docx">초안 .docx</button>
+        <button class="btn pressable" id="wr-bib" title="서재 전체 BibTeX">전체 .bib</button>
+      </div>
+    </details>
   </div>
   <div class="lib-ai" id="wr-ai" hidden></div>
   <div class="wr-body">
@@ -108,12 +151,14 @@
 <div class="screen" id="reader">
   <div class="rd-bar">
     <button class="tb-btn" id="back-btn" title="라이브러리로" aria-label="라이브러리로"></button>
+    <button class="tb-btn" id="star-rail-btn" title="별표한 논문 (S)" aria-label="별표한 논문 패널 열기/닫기" aria-expanded="false"></button>
     <div class="rd-title" id="rd-title"></div>
     <span class="rd-spacer"></span>
     <span class="rd-page" id="rd-page" title="클릭해서 쪽 이동" role="button" tabindex="0"></span>
     <span class="tb-sep"></span>
     <button class="tb-btn" id="zoom-out" title="축소" aria-label="축소"></button>
     <button class="tb-btn" id="zoom-in" title="확대" aria-label="확대"></button>
+    <button class="tb-btn" id="zoom-fit" title="너비에 맞추기" aria-label="너비에 맞추기">↔</button>
     <span class="tb-sep"></span>
     <button class="tb-btn" id="trans-btn" title="원문·번역 나란히 보기 (T)" aria-label="원문·번역 나란히 보기"></button>
     <button class="tb-btn" id="key-btn" title="핵심 4색 하이라이트 (K) — 분홍 독창성 · 연두 방법 · 연보라 결과 · 하늘 한계" aria-label="핵심 4색 하이라이트"></button>
@@ -121,7 +166,7 @@
     <button class="tb-btn" id="cap-btn" title="그림 캡처 (C) — 드래그로 영역 지정" aria-label="그림 캡처"></button>
     <span class="tb-sep"></span>
     <span class="star-busy-label" id="busy-label" hidden></span>
-    <button class="tb-btn star-btn" id="star-btn" title="AI 패널" aria-label="AI 패널 열기/닫기">
+    <button class="tb-btn star-btn" id="star-btn" title="논문 패널 (요약·분석·채팅·노트·참고문헌)" aria-label="논문 패널 열기/닫기" aria-controls="inspector" aria-expanded="true">
       <svg class="star-glyph" id="star-main" viewBox="0 0 20 20" aria-hidden="true">
         <path class="star-fill star-far" d=""></path>
         <ellipse class="star-track" cx="10" cy="10" rx="6.8" ry="3.06" transform="rotate(-16 10 10)"></ellipse>
@@ -132,8 +177,9 @@
   <div class="thin-bar" id="thin-bar"></div>
 
   <div class="rd-body">
+    <aside class="star-rail star-rail-float hidden" id="star-rail-reader" aria-label="별표한 논문"></aside>
+    <div class="parallel-bar" id="parallel-bar" hidden></div>
     <div class="rd-well">
-      <div class="parallel-bar" id="parallel-bar" hidden></div>
       <div class="scan-banner" id="scan-banner" hidden></div>
       <div class="scan-banner dup-banner" id="dup-banner" hidden></div>
       <div class="kp-legend" id="kp-legend" hidden></div>
@@ -165,6 +211,7 @@
           <div class="chat-chips" id="chat-chips" hidden></div>
           <div class="chat-input-row">
             <textarea class="chat-ta" id="chat-ta" rows="1" placeholder="논문에 대해 물어보기…" aria-label="논문에 대해 질문 입력"></textarea>
+            <button class="chat-send chat-save-q" id="chat-save-q" title="답 없이 질문만 노트에 저장 (#질문 · 현재 쪽)" aria-label="질문만 노트에 저장"></button>
             <button class="chat-send" id="chat-send" aria-label="보내기"></button>
           </div>
         </div>
@@ -212,6 +259,28 @@
   </div>
 </div>
 
+<!-- settings (2026-10-29): 내보내기 탭에 섞여 있던 전역 설정의 집 -->
+<div class="scrim" id="settings-scrim">
+  <div class="dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title" style="width:34rem;max-width:calc(100vw - 2rem);">
+    <h3 id="settings-title">설정</h3>
+    <div id="settings-body"></div>
+    <div class="d-row">
+      <button class="btn pressable" id="settings-close">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- keyboard shortcuts (?) -->
+<div class="scrim" id="keys-scrim">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="keys-title" style="width:30rem;max-width:calc(100vw - 2rem);">
+    <h3 id="keys-title">키보드 단축키</h3>
+    <div id="keys-body"></div>
+    <div class="d-row">
+      <button class="btn pressable" id="keys-close">닫기</button>
+    </div>
+  </div>
+</div>
+
 <!-- command palette (Ctrl/Cmd+K) -->
 <div class="scrim cmdk-scrim" id="cmdk-scrim">
   <div class="cmdk-pal" id="cmdk-pal" role="dialog" aria-modal="true" aria-label="명령 팔레트">
@@ -224,6 +293,7 @@
 </div>
 
 <script src="/static/vendor/marked.min.js"></script>
+<script src="/static/vendor/katex.min.js"></script>
 <script src="/static/vendor/motion.min.js"></script>
 <script src="/static/orbs.js"></script>
 <script type="module" src="/static/app.js"></script>

@@ -258,6 +258,16 @@ class TestExtractJson(unittest.TestCase):
     def test_unicode_survives(self):
         self.assertEqual(app.extract_json('{"t": "한글 값"}'), {"t": "한글 값"})
 
+    def test_draft_then_final_takes_last(self):
+        self.assertEqual(app.extract_json('초안: {"a": 0}\n최종:\n```json\n{"a": 1, "b": [2]}\n```'),
+                         {"a": 1, "b": [2]})
+
+    def test_trailing_citation_ignored(self):
+        self.assertEqual(app.extract_json('{"a": 1}\n근거는 [1], [2, 3] 참고.'), {"a": 1})
+
+    def test_want_filters_type(self):
+        self.assertEqual(app.extract_json('[{"s": "x"}] 요약 {"n": 1}', list), [{"s": "x"}])
+
     def test_no_json_raises(self):
         with self.assertRaises(ValueError):
             app.extract_json("죄송합니다, 만들 수 없습니다.")
@@ -631,6 +641,53 @@ class TestCleanDraft(unittest.TestCase):
         self.assertEqual(app._clean_draft({}), {"title": "", "sections": []})
 
 
+class TestLocalPath(unittest.TestCase):
+    """윈도우 OneDrive 경로로 저장된 노트 경로를 이 맥의 OneDrive 마운트에서 찾아내는지."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.personal = base / "OneDrive-개인"
+        self.org = base / "OneDrive-Org"
+        (self.personal / "문서" / "papers_md").mkdir(parents=True)
+        (self.personal / "문서" / "papers_md" / "[Kim-2024] full.md").write_text("x", encoding="utf-8")
+        self.org.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_windows_onedrive_path_maps_to_mac_mount(self):
+        win = r"C:\Users\user\OneDrive\문서\papers_md\[Kim-2024] full.md"
+        self.assertEqual(app._local_path(win, [self.org, self.personal]),
+                         str(self.personal / "문서" / "papers_md" / "[Kim-2024] full.md"))
+
+    def test_missing_file_returns_original(self):
+        win = r"C:\Users\user\OneDrive\문서\papers_md\[Gone-2020] full.md"
+        self.assertEqual(app._local_path(win, [self.personal]), win)
+
+    def test_existing_path_is_left_alone(self):
+        here = str(self.personal / "문서" / "papers_md" / "[Kim-2024] full.md")
+        self.assertEqual(app._local_path(here, []), here)
+
+    def test_empty(self):
+        self.assertEqual(app._local_path("", []), "")
+
+
+class TestTitleSig(unittest.TestCase):
+    def test_author_year_prefix_is_ignored(self):
+        self.assertEqual(app._title_sig("[Abderrahim-2006] A New Sorbent"), app._alnum_sig("A New Sorbent"))
+        self.assertEqual(app._title_sig("[Kim-2024a] Title"), app._alnum_sig("Title"))
+
+    def test_plain_title_unchanged(self):
+        self.assertEqual(app._title_sig("Attention Is All You Need"), app._alnum_sig("Attention Is All You Need"))
+
+    def test_prefixed_title_matches_reference_text(self):
+        papers = [{"id": "a1", "title": "[Smith-2010] Chelating properties of branched polyethylenimines", "refs": []},
+                  {"id": "b2", "title": "Citing paper", "refs": [
+                      "S. Smith, Chelating properties of branched polyethylenimines, Polymer 12 (2010) 1-5."]}]
+        self.assertEqual(app._graph_edges(papers), [{"from": "b2", "to": "a1", "why": "title"}])
+
+
 class TestRehome(unittest.TestCase):
     """config.json 은 OneDrive 로 두 PC가 공유한다 — 저장된 절대경로의 사용자명이 이 PC와
     다를 때 같은 꼬리 경로를 이 PC 홈에서 찾아내는지."""
@@ -638,7 +695,7 @@ class TestRehome(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         users = Path(self.tmp.name)
-        self.home = users / "alice"                     # 이 PC
+        self.home = users / "user"                     # 이 PC
         (self.home / "OneDrive" / "Vault").mkdir(parents=True)
         (users / "other").mkdir()                       # 반대편 PC의 사용자 폴더(꼬리 없음)
 
@@ -955,6 +1012,26 @@ class _TempLib(unittest.TestCase):
         (d / name).write_text(_json.dumps(data), encoding="utf-8")
 
 
+class TestPatchStarred(_TempLib):
+    def _patch(self, pid, body):
+        import asyncio
+
+        class _Req:
+            async def json(self):
+                return body
+        return asyncio.run(app.patch_paper(pid, _Req()))
+
+    def test_star_set_and_clear(self):
+        self.paper("aaaaaaaa", title="x")
+        self.assertTrue(self._patch("aaaaaaaa", {"starred": True})["starred"])
+        self.assertNotIn("starred", self._patch("aaaaaaaa", {"starred": False}))
+
+    def test_star_rejects_non_bool(self):
+        self.paper("aaaaaaaa", title="x")
+        with self.assertRaises(app.HTTPException):
+            self._patch("aaaaaaaa", {"starred": "yes"})
+
+
 class TestNearDups(_TempLib):
     def test_doi_match(self):
         self.paper("aaaaaaaa", title="Alpha study of things", doi="10.1/x")
@@ -1175,6 +1252,49 @@ class TestDocxParagraphs(unittest.TestCase):
         d = FakeDoc()
         app._docx_paragraphs(d, "   ")
         self.assertEqual(d.out, [])
+
+
+class TestLensKey(unittest.TestCase):
+    def test_empty_lens_is_default_map(self):
+        self.assertEqual(app._lens_key(""), "")
+        self.assertEqual(app._lens_key(None), "")
+        self.assertEqual(app._lens_key("   "), "")
+
+    def test_whitespace_and_case_do_not_split_variants(self):
+        self.assertEqual(app._lens_key("방법의  가정"), app._lens_key(" 방법의 가정 "))
+        self.assertEqual(app._lens_key("Limits"), app._lens_key("limits"))
+
+    def test_different_lenses_get_different_keys(self):
+        self.assertNotEqual(app._lens_key("방법의 가정"), app._lens_key("한계와 반론"))
+        self.assertEqual(len(app._lens_key("한계와 반론")), 8)
+
+
+class TestDesignGuide(unittest.TestCase):
+    def test_known_codes(self):
+        self.assertEqual(app._design_guide("lab")[0], "실험실 측정")
+        self.assertEqual(app._design_guide(" SURVEY ")[0], "계량 설문·심리측정")
+
+    def test_unknown_falls_back_to_other(self):
+        self.assertEqual(app._design_guide("weird"), app.DESIGNS["other"])
+        self.assertEqual(app._design_guide(None), app.DESIGNS["other"])
+
+
+class TestBriefingHelpers(unittest.TestCase):
+    def test_parse_keywords_dedupes_and_caps(self):
+        self.assertEqual(app._parse_keywords("MOF, mof ,  Li-ion  battery ,,"), ["MOF", "Li-ion battery"])
+        self.assertEqual(len(app._parse_keywords([f"k{i}" for i in range(9)])), app.BRIEFING_KW_MAX)
+        self.assertEqual(app._parse_keywords(None), [])
+
+    def test_merge_dedupes_by_id_and_accumulates_matches(self):
+        a = {"id": "https://openalex.org/W1", "publication_date": "2026-10-20"}
+        b = {"id": "https://openalex.org/W2", "publication_date": "2026-10-25"}
+        out = app._merge_briefing([("pei", [a, b]), ("adsorption", [a]), ("x", [{"publication_date": "2026-10-26"}])])
+        self.assertEqual([w["id"] for w in out], [b["id"], a["id"]])        # 발행일 내림차순, id 없는 건 버림
+        self.assertEqual(out[1]["_matched"], ["pei", "adsorption"])
+        self.assertEqual(out[0]["_matched"], ["pei"])
+
+    def test_merge_empty(self):
+        self.assertEqual(app._merge_briefing([]), [])
 
 
 class TestTopTopics(unittest.TestCase):

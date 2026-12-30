@@ -6,5 +6,7 @@
  "export_translation": true,
  "export_chat": true,
  "cite_citekey": false,
- "auto_prep": true
+ "auto_prep": true,
+ "openalex_api_key": "",
+ "briefing_keywords": []
 }
