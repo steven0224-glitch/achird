@@ -2,61 +2,64 @@
 
 > Korean: [README.ko.md](README.ko.md)
 
-Achird Local is a local paper-reading and evidence-writing app that recreates the
-[themoonlight.io](https://www.themoonlight.io/) reading experience on your own machine
-and your own subscription: no API key, no server-side account, your PDFs stay in
-`library/` on disk.
+Achird Local is a local app for reading papers and collecting evidence for writing. It
+recreates the [themoonlight.io](https://www.themoonlight.io/) reading experience on your
+own machine with your own subscription. It needs no API key or server-side account, and
+your PDFs stay in `library/` on disk.
 
-It has two tabs. **Read** is for understanding one paper: PDF viewer, auto-generated
-summary, structure analysis, mind map, glossary, chat with the paper, citation
-verification. **Write** is for pulling evidence out of the whole library into a
-section-by-section draft: an evidence board on the left, section drafts on the right,
-numbered citations, overlap checking, AI draft scoring, citation integrity checks.
+It has two tabs. **Read** is for understanding one paper. It has a PDF viewer, an
+auto-generated summary, structure analysis, a mind map, a glossary, chat with the paper,
+and citation verification. **Write** is for pulling evidence out of the whole library into
+a section-by-section draft. The evidence board is on the left and the section drafts are on
+the right, with numbered citations, overlap checking, AI draft scoring, and citation
+integrity checks.
 
-The author (Chaneui Jung, chemical engineering undergraduate, Sogang University, Seoul)
-built this with Claude Code over 2026, starting in June, as a daily research tool,
-first for personal paper reading and then for a review-paper writing workflow. This
-repository is a snapshot of that tool, published to show how it was built and how it
-is used.
+I'm Chaneui Jung, a chemical engineering undergraduate at Sogang University in Seoul. I
+built this with Claude Code over 2026, starting in June, as a daily research tool. I used
+it first for my own paper reading and later for writing a review paper. This repository is
+a snapshot of the tool, published to show how it was built and how it is used.
 
 ## Screenshots
 
 ![Library shelf](docs/screenshots/01-home.png)
-The library shelf: every paper's read/reading/complete status at a glance.
+The library shelf, showing the read/reading/complete status of every paper.
 
 ![Reader view](docs/screenshots/02-reader.png)
-The reader: rendered PDF on the left, auto-generated summary panel on the right.
+The reader, with the rendered PDF on the left and the auto-generated summary panel on the right.
 
 ![Reader view, second paper](docs/screenshots/03-reader-2.png)
-The same reader open on a different paper, showing the summary panel populated with a full structural breakdown.
+The same reader with a different paper open. The summary panel shows a full structural breakdown.
 
 ## How Claude Code is used in this project
 
-Two separate roles, worth keeping distinct.
+Claude Code has two separate roles here.
 
 **1. As the app's AI runtime.** Every AI call in Achird (summarization, translation,
 mind-map generation, citation extraction, draft scoring, flashcard generation) goes
 through the Claude Code CLI (`claude -p`) as a subprocess, not the Anthropic API. See
-`ask_claude()` in `app.py`. This means the app has no API key and no separate billing:
-it reuses whatever Claude Code subscription is already logged in on the machine. The
-default model is Sonnet; paper comparison, evidence tables and draft scoring use Opus; a few high-volume, low-difficulty jobs (sentence alignment,
-bibliography-field extraction, keyword pulling for library search) are pinned to Haiku
-to keep them fast. Calls run with `--tools ''` (no tool access, pure text in, text
+`ask_claude()` in `app.py`. The app therefore has no API key and no separate billing. It
+reuses whatever Claude Code subscription is already logged in on the machine. The
+default model is Sonnet. Paper comparison, evidence tables, draft scoring, and claim
+checks use Opus. A few high-volume, low-difficulty jobs (sentence alignment,
+bibliography-field extraction, keyword pulling for library search) use Haiku to keep
+them fast. Calls run with `--tools ''` (no tool access, text in and text
 out) and an empty MCP config unless the task needs to read an image, in which case
 only `--tools Read` is enabled.
 
 **2. As the development partner, with a test-first loop.** The app has 311 Python
-regression tests under `tests/`, plain `unittest` from the standard library, no pytest,
-no fixtures framework, plus 11 Node checks for the frontend (`node tests/check_*.cjs`;
-`check_sentence_link.cjs` also needs Playwright). Three entry points run the same suite: `run_tests.bat`,
-`python run_tests.py`, and `python app.py --self-check`. The rule during development
-was: after any change to `app.py`, run the tests before considering the change done.
-That loop (write a small pure function, add a test for the edge case that motivated
-it, run the suite, only then move on) is how a 5,700-line backend and a ~10,000-line
-frontend got built and kept working by one person without a formal QA pass. The tests
+regression tests under `tests/`, written with plain `unittest` from the standard library
+(no pytest or fixtures framework), plus 11 Node checks for the frontend. Run the Node
+checks with `for f in tests/check_*js; do node "$f"; done`; `check_sentence_link.cjs`
+also needs Playwright. Three entry points run the Python suite: `run_tests.bat`,
+`python run_tests.py`, and `python app.py --self-check`. My rule during development
+was to run the tests after any change to `app.py` before considering the change done.
+I would write a small pure function, add a test for the edge case that motivated it, and
+run the suite before moving on. I built a 5,700-line backend and a ~10,000-line frontend
+this way and kept them working as one person, without a formal QA pass. The tests
 mostly target pure logic (draft cleaning, citation-key parsing, path rehoming across two
 machines, overlap detection, JSON extraction from model output) and the save, restore and
-import paths, using synthetic papers and a fake AI: fast, deterministic, no network.
+import paths. They use synthetic papers and a fake AI, so they are fast and deterministic
+and need no network.
 
 ## Features
 
@@ -66,8 +69,8 @@ for the complete table.
 | Area | What it does |
 |---|---|
 | Auto-prep chain | On upload or Zotero import: bibliography → summary → 4-color key sentences (novelty/method/result/limitation) → glossary → suggested questions → reference verification, all in the background. "prep n/7" badge per paper. |
-| Reading | Lazy-render PDF viewer, mind map where every node points to a source sentence, parallel original/translation view, page translation with a shared glossary, AI explanation of figures and equations, OCR for scanned PDFs. |
-| Reference verification | Each reference is resolved via in-text DOI → Crossref → arXiv. Unresolvable entries are marked unverified, never fabricated. |
+| Reading | Lazy-render PDF viewer, mind map whose content nodes link to a source sentence, parallel original/translation view, page translation with a shared glossary, AI explanation of figures and equations, OCR for scanned PDFs. |
+| Reference verification | Each reference is resolved via in-text DOI → Crossref → arXiv. If there is no match, OpenAlex is tried. Entries that can't be resolved are marked unverified and are never made up. |
 | Write tab | Evidence board (pulled from highlights/notes/key sentences across the whole library) feeds section drafts. Cursor-position citation insert, numbered-citation export (ACS/APA/BibTeX), overlap check against source text, AI draft scoring with three virtual reviewers, citation-integrity check against the library. |
 | Zotero integration | Import PDF + metadata (DOI, authors, year, journal, abstract, citekey) without re-extracting via AI. Import PDF highlights as evidence. Save discovered papers to a running Zotero via the local connector (port 23119). Better BibTeX citekeys used as the canonical key. |
 | Obsidian export | Notes with wikilinks, a shared `achird.bib`, incremental ("changed only") re-export, and spaced-repetition flashcards (Q/A pairs generated by Haiku) for papers with highlights or notes. |
@@ -86,7 +89,8 @@ for the complete table.
 ## Architecture
 
 ```
-app.py          FastAPI backend + claude -p runner (Sonnet by default, Haiku for simple jobs)
+app.py          FastAPI backend + claude -p runner (Sonnet by default, Opus for comparisons
+                and scoring, Haiku for simple jobs)
                 5,742 lines.
 storage.py      Atomic saves, version history
 obsidian_graph.py, reading_marks.py   Vault note graph, reading marks
@@ -105,8 +109,8 @@ start-bg.bat    Same, but minimized (for automation) — never hidden, see note 
 run_tests.bat   Test runner (= python run_tests.py = python app.py --self-check)
 ```
 
-`library/` is empty in this repository. The author's own library is a personal PDF
-collection and is excluded for copyright reasons; `config.example.json` stands in for
+`library/` is empty in this repository. My own library is a personal PDF collection and is
+excluded for copyright reasons. `config.example.json` stands in for
 the personal `config.json`.
 
 ## Quick start
@@ -125,29 +129,33 @@ bash run.sh
 ```
 
 The launcher creates a local virtual environment on first run, installs the dependencies
-listed in `requirements.txt`, and opens an app-mode browser window at
-`http://127.0.0.1:8767`. Add `--no-browser` for server-only. No API key is
-needed: the app calls the `claude` CLI as a subprocess, so it uses whichever Claude
+(the same ones as in `requirements.txt`), and opens `http://127.0.0.1:8767`. On Windows it
+opens as an Edge or Chrome app window, and on macOS and Linux in the default browser. Add `--no-browser` for server-only. No API key is
+needed. The app calls the `claude` CLI as a subprocess, so it uses whichever Claude
 Code subscription is already logged in on the machine.
 
-To verify a change: run `run_tests.bat` (Windows) or `python run_tests.py`.
+The example config leaves the Obsidian vault path empty and looks for Zotero in `~/Zotero`.
+Both can be changed in the app's settings.
 
-## Design decisions worth noting
+To verify a change, run `run_tests.bat` (Windows) or `run_tests.py` with the Python from the
+virtual environment that the launcher created.
 
-- **Write tab is deliberately not a word processor.** No rich formatting, no
-  paragraph editing, no AI-generated prose. Achird owns evidence and citations; prose
-  is owned by Word, Hangul, or Obsidian. This was a scope cut, not a missing feature.
-  See the Korean README's rationale.
-- **References are never fabricated.** Verification only marks a reference resolved if
-  it actually matched a DOI via Crossref or arXiv; everything else is left as
-  unverified rather than guessed.
+## Design decisions
+
+- **The Write tab is not a word processor.** I left out rich formatting, paragraph
+  editing, and AI-generated prose to limit the scope. Achird handles evidence and
+  citations, and the prose is written in Word, Hangul, or Obsidian. The Korean README
+  explains this too.
+- **References are never made up.** Verification looks a reference up in Crossref, arXiv,
+  and OpenAlex, and shows whether the title and authors matched or only the registration was
+  found. Everything else is left as unverified.
 - **Background automation must not use a hidden window.** `start-bg.bat` runs the
-  server minimized, not hidden. `Start-Process -WindowStyle Hidden` on this app
+  server in a minimized window. `Start-Process -WindowStyle Hidden` on this app
   triggers a Windows Defender `Trojan:Win32/PowhidSubExec` false positive (PowerShell
-  + hidden window + child process is a common malware shape). Worth knowing if you
-  automate a Python/PowerShell tool the same way.
+  + hidden window + child process is a common malware pattern). The same may happen if you
+  automate another Python/PowerShell tool this way.
 - **Config path rehoming.** `config.json` lives in the app folder and is synced
-  between the author's two machines via OneDrive, but absolute paths (Obsidian vault,
+  between my two machines via OneDrive, but absolute paths (Obsidian vault,
   Zotero data dir) contain a per-machine username. On use, the app rewrites a path with
   a different username back onto the current machine's home directory if the same
   tail path exists there, without touching the stored value, so the other machine
@@ -155,11 +163,10 @@ To verify a change: run `run_tests.bat` (Windows) or `python run_tests.py`.
 
 ## Status and limits
 
-This is a personal research tool published as a snapshot, not a maintained public
-project. There is no issue tracker workflow or release cadence attached to it.
-`library/`, `docs/audit/`, and `docs/specs/` reflect real day-to-day development notes
-and are included for transparency about how the project was actually built, not as
-polished documentation.
+This is a personal research tool published as a snapshot. It is not maintained as a public
+project and has no issue tracker workflow or release schedule. `docs/audit/` and
+`docs/specs/` contain my day-to-day development notes. They are included to show how
+the project was built and are not polished documentation.
 
 ## License
 
